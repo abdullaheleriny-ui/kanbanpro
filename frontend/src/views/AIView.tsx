@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles, ListTodo, AlertTriangle, TrendingUp, Send, Loader2 } from 'lucide-react';
+import { Sparkles, ListTodo, AlertTriangle, TrendingUp, Loader2 } from 'lucide-react';
 
 interface Card {
   id: string; title: string; due_date: string | null; labels: { name: string }[];
@@ -63,14 +63,14 @@ function predictCompletion(lists: List[]): string {
 
 export default function AIView({ lists }: { lists: List[] }) {
   const [messages, setMessages] = useState<AIMessage[]>([
-    { role: 'assistant', content: 'Welcome to **KanbanPro AI**! I can help you:\n\n- 📋 **Summarize** your board\n- 🎯 **Suggest priorities** for your tasks\n- 📈 **Predict** when your project will finish\n\nClick a button below or ask anything!' },
+    { role: 'assistant', content: 'Welcome to **FlowSync AI**! I can help you:\n\n- 📋 **Summarize** your board\n- 🎯 **Suggest priorities** for your tasks\n- 📈 **Predict** when your project will finish\n\nClick a button below or ask anything!' },
   ]);
   const [processing, setProcessing] = useState(false);
 
   const actions = [
-    { label: 'Summarize Board', icon: <ListTodo size={14} />, prompt: 'summarize', color: 'bg-accent-blue/10 text-accent-blue hover:bg-accent-blue/20' },
-    { label: 'Suggest Priorities', icon: <AlertTriangle size={14} />, prompt: 'priorities', color: 'bg-amber-500/10 text-amber-400 hover:bg-amber-500/20' },
-    { label: 'Predict Completion', icon: <TrendingUp size={14} />, prompt: 'predict', color: 'bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20' },
+    { label: 'Summarize Board', icon: <ListTodo size={14} />, prompt: 'summarize', color: 'bg-accent-violet/10 text-accent-violet hover:bg-accent-violet/20' },
+    { label: 'Suggest Priorities', icon: <AlertTriangle size={14} />, prompt: 'priorities', color: 'bg-accent-amber/10 text-accent-amber hover:bg-accent-amber/20' },
+    { label: 'Predict Completion', icon: <TrendingUp size={14} />, prompt: 'predict', color: 'bg-accent-green/10 text-accent-green hover:bg-accent-green/20' },
   ];
 
   const handleAction = async (prompt: string) => {
@@ -95,18 +95,18 @@ export default function AIView({ lists }: { lists: List[] }) {
     <div className="h-full flex flex-col">
       <div className="flex-1 overflow-y-auto p-4 lg:p-6 space-y-4">
         {messages.map((msg, i) => (
-          <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+          <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div className={`max-w-[80%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
               msg.role === 'user'
-                ? 'bg-accent-blue/20 text-white/80'
-                : 'glass text-white/70'
+                ? 'bg-accent-violet/20 text-text-bright'
+                : 'card text-text-secondary'
             }`}>
               {msg.role === 'assistant' && (
-                <div className="flex items-center gap-1.5 mb-2 text-xs font-semibold text-accent-blue">
-                  <Sparkles size={12} /> KanbanPro AI
+                <div className="flex items-center gap-1.5 mb-2 text-xs font-semibold text-accent-violet">
+                  <Sparkles size={12} /> FlowSync AI
                 </div>
               )}
-              <div className="whitespace-pre-wrap prose prose-invert prose-sm max-w-none [&_strong]:text-white/90 [&_h2]:text-white/80 [&_h3]:text-white/60 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:mt-3 [&_h2]:mb-1 [&_h3]:text-sm [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-4">
+              <div className="whitespace-pre-wrap prose prose-invert prose-sm max-w-none [&_strong]:text-text-primary [&_h2]:text-text-primary [&_h3]:text-text-secondary [&_h2]:text-base [&_h2]:font-semibold [&_h2]:mt-3 [&_h2]:mb-1 [&_h3]:text-sm [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-4">
                 {msg.content}
               </div>
             </div>
@@ -114,21 +114,21 @@ export default function AIView({ lists }: { lists: List[] }) {
         ))}
         {processing && (
           <div className="flex justify-start">
-            <div className="glass rounded-2xl px-4 py-3 flex items-center gap-2 text-sm text-white/40">
-              <Loader2 size={14} className="animate-spin" /> Analyzing...
+            <div className="card rounded-2xl px-4 py-3 flex items-center gap-2 text-sm text-text-muted">
+              <Loader2 size={14} className="animate-spin text-accent-violet" /> Analyzing...
             </div>
           </div>
         )}
       </div>
 
-      <div className="p-4 border-t border-white/[0.06]">
+      <div className="p-4 border-t border-subtle">
         <div className="flex flex-wrap gap-2">
           {actions.map((a) => (
             <button
               key={a.prompt}
               onClick={() => handleAction(a.prompt)}
               disabled={processing}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium transition disabled:opacity-40 ${a.color}`}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors duration-150 disabled:opacity-40 ${a.color}`}
             >
               {a.icon} {a.label}
             </button>

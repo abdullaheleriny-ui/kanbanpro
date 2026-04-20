@@ -15,6 +15,7 @@ func main() {
 	}{
 		{"/auth/", "http://auth-service:8001"},
 		{"/boards/", "http://board-service:8002"},
+		{"/portal/", "http://board-service:8002"},
 		{"/workspaces/", "http://board-service:8002"},
 		{"/cards/", "http://board-service:8002"},
 		{"/users/", "http://user-service:8003"},

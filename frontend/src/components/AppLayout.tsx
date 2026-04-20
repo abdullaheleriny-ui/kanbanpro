@@ -2,19 +2,18 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Outlet, Link, useLocation, useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Layers, Search, Bell, Settings, ChevronLeft, ChevronRight,
-  LayoutDashboard, BarChart3, Calendar, Kanban, Users, Zap,
-  PanelLeftClose, Sparkles, LogOut, Plus, FolderKanban, Briefcase,
-  ChevronDown, UserPlus, Building2, Inbox as InboxIcon, X
+  Search, Home, LayoutGrid, ClipboardCheck, ChevronDown,
+  ChevronLeft, ChevronRight, Plus, Bell, Settings, LogOut,
+  Layers, FolderKanban, Briefcase, X, Users, Menu
 } from 'lucide-react';
 import { useAuthStore, useUIStore, useWorkspaceStore } from '../store';
 import { fetchAPI } from '../lib/api';
 import { toast } from '../components/ToastContainer';
 
 const COLORS = [
-  '#6366f1', '#8b5cf6', '#ec4899', '#ef4444',
-  '#f59e0b', '#10b981', '#06b6d4', '#3b82f6',
-  '#a855f7', '#f97316', '#14b8a6', '#64748b',
+  '#7C3AED', '#06B6D4', '#10B981', '#F59E0B',
+  '#EF4444', '#EC4899', '#8B5CF6', '#F97316',
+  '#14B8A6', '#64748B', '#6366F1', '#A855F7',
 ];
 
 interface SidebarBoard {
@@ -42,8 +41,8 @@ const Sidebar = () => {
   const [wsDescription, setWsDescription] = useState('');
   const [wsColor, setWsColor] = useState(COLORS[0]);
   const [creatingWs, setCreatingWs] = useState(false);
-
-  const wsDropdownRef = useRef<HTMLDivElement>(null);
+  const [isClient, setIsClient] = useState(false);
+  const wsDropdownRef = useRef<HTMLButtonElement>(null);
 
   const isActive = (path: string) => pathname === path || pathname.startsWith(path + '/');
 
@@ -65,6 +64,17 @@ const Sidebar = () => {
   }, [currentWorkspace?.id]);
 
   useEffect(() => { loadBoards(); }, [loadBoards]);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const data = await fetchAPI('/portal/boards');
+        setIsClient(Array.isArray(data) && data.length > 0);
+      } catch {
+        setIsClient(false);
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -101,265 +111,314 @@ const Sidebar = () => {
     }
   };
 
+  const userInitials = user?.name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '?';
+  const wsInitials = currentWorkspace?.name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '?';
+  const sidebarWidth = sidebarCollapsed ? 60 : 260;
+
   return (
     <motion.aside
-      animate={{ width: sidebarCollapsed ? 68 : 260 }}
-      transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-      className="h-full flex flex-col bg-surface-1 border-r border-white/[0.06] flex-shrink-0 relative z-30"
+      animate={{ width: sidebarWidth }}
+      transition={{ duration: 0.2 }}
+      className="h-full flex flex-col bg-secondary flex-shrink-0 relative z-30 overflow-hidden border-r border-subtle"
+      style={{ borderTop: '3px solid #7C3AED' }}
     >
-      {/* Brand */}
-      <div className="h-14 flex items-center justify-between px-4 border-b border-white/[0.06]">
-        {!sidebarCollapsed && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="flex items-center gap-2.5"
+      {!sidebarCollapsed ? (
+        <div className="px-4 py-4 flex-shrink-0">
+          <button
+            onClick={() => setWsDropdownOpen(!wsDropdownOpen)}
+            className="w-full flex items-center gap-3 p-2 rounded-xl bg-elevated hover:bg-hover transition-colors text-left group"
+            ref={wsDropdownRef}
           >
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-blue to-accent-purple flex items-center justify-center shadow-glow">
-              <Layers size={16} className="text-white" />
+            <div className="w-10 h-10 rounded-xl bg-gradient-brand flex items-center justify-center flex-shrink-0 shadow-glow">
+              <span className="text-sm font-bold text-white">{wsInitials}</span>
             </div>
-            <span className="text-[15px] font-bold text-gradient">trelloWHO</span>
-          </motion.div>
-        )}
-        {sidebarCollapsed && (
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-accent-blue to-accent-purple flex items-center justify-center mx-auto shadow-glow">
-            <Layers size={16} className="text-white" />
-          </div>
-        )}
-      </div>
-
-      <div className="flex-1 py-3 px-3 space-y-1 overflow-y-auto">
-        {/* Workspace Switcher */}
-        {!sidebarCollapsed && (
-          <div className="relative mb-2" ref={wsDropdownRef}>
-            <button
-              onClick={() => setWsDropdownOpen(!wsDropdownOpen)}
-              className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.06] hover:bg-white/[0.06] transition-all text-left"
-            >
-              <div
-                className="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0"
-                style={{ backgroundColor: currentWorkspace?.color || '#6366f1' }}
-              >
-                <Briefcase size={11} className="text-white" />
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-semibold text-bright truncate">{currentWorkspace?.name || 'FlowSync'}</div>
+              <div className="flex items-center gap-1.5 mt-0.5">
+                <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-accent-violet/20 text-accent-violet-light font-medium">Admin</span>
               </div>
-              <span className="text-sm font-medium text-white/80 truncate flex-1">
-                {currentWorkspace?.name || 'Select Workspace'}
-              </span>
-              <ChevronDown size={14} className={`text-white/30 transition-transform ${wsDropdownOpen ? 'rotate-180' : ''}`} />
-            </button>
+            </div>
+            <ChevronDown size={14} className={`text-muted transition-transform duration-0.2 ${wsDropdownOpen ? 'rotate-180' : ''}`} />
+          </button>
 
-            <AnimatePresence>
-              {wsDropdownOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: -4, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                  transition={{ duration: 0.12 }}
-                  className="absolute left-0 right-0 top-full mt-1 glass-strong rounded-xl shadow-glass z-50 py-1.5 max-h-64 overflow-y-auto"
+          <AnimatePresence>
+            {wsDropdownOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.2 }}
+                className="absolute left-4 right-4 top-[88px] bg-elevated border border-default rounded-xl shadow-dropdown z-50 py-2 max-h-64 overflow-y-auto"
+              >
+                {wsLoading && (
+                  <div className="px-4 py-2 text-xs text-muted">Loading...</div>
+                )}
+                {workspaces.map((ws) => (
+                  <button
+                    key={ws.id}
+                    onClick={() => selectWorkspace(ws.id)}
+                    className={`w-full flex items-center gap-2.5 px-4 py-2 text-left hover:bg-hover transition-colors ${
+                      currentWorkspace?.id === ws.id ? 'bg-accent-violet/10 text-bright' : 'text-primary'
+                    }`}
+                  >
+                    <div
+                      className="w-4 h-4 rounded-lg flex-shrink-0"
+                      style={{ backgroundColor: ws.color || '#7C3AED' }}
+                    />
+                    <span className="text-sm truncate">{ws.name}</span>
+                  </button>
+                ))}
+                <div className="divider mx-2" />
+                <button
+                  onClick={() => { setWsDropdownOpen(false); setShowCreateWsModal(true); }}
+                  className="w-full flex items-center gap-2.5 px-4 py-2 text-left text-accent-violet-light hover:bg-hover transition-colors"
                 >
-                  {wsLoading && (
-                    <div className="px-3 py-2 text-xs text-white/30">Loading...</div>
-                  )}
-                  {workspaces.map((ws) => (
-                    <button
-                      key={ws.id}
-                      onClick={() => selectWorkspace(ws.id)}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-white/[0.06] transition-all ${
-                        currentWorkspace?.id === ws.id ? 'bg-accent-blue/10 text-white' : 'text-white/60'
-                      }`}
-                    >
-                      <div
-                        className="w-4 h-4 rounded flex-shrink-0"
-                        style={{ backgroundColor: ws.color || '#6366f1' }}
-                      />
-                      <span className="text-sm truncate">{ws.name}</span>
-                    </button>
-                  ))}
-                  <div className="border-t border-white/[0.06] mt-1.5 pt-1.5">
-                    <button
-                      onClick={() => { setWsDropdownOpen(false); setShowCreateWsModal(true); }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-accent-blue/80 hover:bg-white/[0.06] transition-all"
-                    >
-                      <Plus size={14} />
-                      <span className="text-sm">Create Workspace</span>
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+                  <Plus size={14} />
+                  <span className="text-sm">Create Workspace</span>
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      ) : (
+        <div className="flex justify-center py-3">
+          <button
+            onClick={() => toggleSidebarCollapse()}
+            className="w-10 h-10 rounded-xl bg-gradient-brand flex items-center justify-center shadow-glow"
+            title={currentWorkspace?.name || 'FlowSync'}
+          >
+            <span className="text-xs font-bold text-white">{wsInitials}</span>
+          </button>
+        </div>
+      )}
+
+      <div className="flex-1 py-2 px-2 space-y-0.5 overflow-y-auto overflow-x-hidden">
+        {!sidebarCollapsed && (
+          <>
+            <p className="section-label px-3 mt-1">Main</p>
+            <Link
+              to="/boards"
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors group ${
+                isActive('/boards') && pathname === '/boards'
+                  ? 'bg-accent-violet/10 text-bright border-l-2 border-accent-violet'
+                  : 'text-secondary hover:text-bright hover:bg-elevated'
+              }`}
+            >
+              <Home size={14} className={isActive('/boards') && pathname === '/boards' ? 'text-accent-violet' : 'text-muted group-hover:text-secondary'} />
+              <span>Home</span>
+            </Link>
+            <Link
+              to="/boards"
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors group ${
+                isActive('/boards') && pathname !== '/boards'
+                  ? 'bg-accent-violet/10 text-bright border-l-2 border-accent-violet'
+                  : 'text-secondary hover:text-bright hover:bg-elevated'
+              }`}
+            >
+              <LayoutGrid size={14} className={isActive('/boards') && pathname !== '/boards' ? 'text-accent-violet' : 'text-muted group-hover:text-secondary'} />
+              <span>Dashboard</span>
+            </Link>
+          </>
+        )}
+
+        {sidebarCollapsed && (
+          <>
+            <Link to="/boards" className="flex items-center justify-center py-2" title="Home">
+              <Home size={14} className={pathname === '/boards' ? 'text-accent-violet' : 'text-muted hover:text-secondary'} />
+            </Link>
+            <Link to="/boards" className="flex items-center justify-center py-2" title="Dashboard">
+              <LayoutGrid size={14} className={pathname !== '/boards' && isActive('/boards') ? 'text-accent-violet' : 'text-muted hover:text-secondary'} />
+            </Link>
+          </>
+        )}
+
+        {!sidebarCollapsed && currentWorkspace && (
+          <>
+            <p className="section-label px-3 mt-3">Workspace</p>
+            <Link
+              to="/boards"
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors group ${
+                isActive('/boards') && pathname !== '/boards'
+                  ? 'bg-accent-violet/10 text-bright border-l-2 border-accent-violet'
+                  : 'text-secondary hover:text-bright hover:bg-elevated'
+              }`}
+            >
+              <FolderKanban size={14} className={isActive('/boards') && pathname !== '/boards' ? 'text-accent-violet' : 'text-muted group-hover:text-secondary'} />
+              <span>Boards</span>
+              {boards.length > 0 && <span className="ml-auto text-xs text-muted bg-tertiary px-1.5 py-0.5 rounded-md">{boards.length}</span>}
+            </Link>
+
+            {boards.length > 0 && (
+              <div className="pl-5 space-y-px">
+                {boards.slice(0, 8).map((board) => (
+                  <Link
+                    key={board.id}
+                    to={`/boards/${board.id}`}
+                    className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs transition-colors ${
+                      isActive(`/boards/${board.id}`)
+                        ? 'text-bright bg-accent-violet/10'
+                        : 'text-muted hover:text-primary hover:bg-elevated'
+                    }`}
+                  >
+                    <div
+                      className="w-3 h-3 rounded flex-shrink-0"
+                      style={{ backgroundColor: board.background_color || board.background || '#7C3AED' }}
+                    />
+                    <span className="truncate">{board.title}</span>
+                  </Link>
+                ))}
+                <button
+                  onClick={() => navigate('/boards')}
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-accent-violet/60 hover:text-accent-violet hover:bg-elevated transition-colors w-full"
+                >
+                  <Plus size={12} />
+                  <span>New Board</span>
+                </button>
+              </div>
+            )}
+
+            <Link
+              to={`/workspaces/${currentWorkspace.id}/members`}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors group ${
+                isActive(`/workspaces/${currentWorkspace.id}/members`)
+                  ? 'bg-accent-violet/10 text-bright border-l-2 border-accent-violet'
+                  : 'text-secondary hover:text-bright hover:bg-elevated'
+              }`}
+            >
+              <Users size={14} className={isActive(`/workspaces/${currentWorkspace.id}/members`) ? 'text-accent-violet' : 'text-muted group-hover:text-secondary'} />
+              <span>Members</span>
+            </Link>
+          </>
         )}
 
         {sidebarCollapsed && currentWorkspace && (
-          <div className="flex justify-center mb-2">
-            <button
-              onClick={() => toggleSidebarCollapse()}
-              className="w-9 h-9 rounded-lg flex items-center justify-center hover:bg-white/[0.06] transition-all"
-              style={{ backgroundColor: (currentWorkspace.color || '#6366f1') + '30' }}
-              title={currentWorkspace.name}
+          <>
+            <Link to="/boards" className="flex items-center justify-center py-2" title="Boards">
+              <FolderKanban size={14} className="text-muted hover:text-secondary" />
+            </Link>
+            <Link to={`/workspaces/${currentWorkspace.id}/members`} className="flex items-center justify-center py-2" title="Members">
+              <Users size={14} className={isActive(`/workspaces/${currentWorkspace.id}/members`) ? 'text-accent-violet' : 'text-muted hover:text-secondary'} />
+            </Link>
+          </>
+        )}
+
+        {!sidebarCollapsed && isClient && (
+          <>
+            <p className="section-label px-3 mt-3">Client</p>
+            <Link
+              to="/portal"
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors group ${
+                isActive('/portal')
+                  ? 'bg-accent-violet/10 text-bright border-l-2 border-accent-violet'
+                  : 'text-secondary hover:text-bright hover:bg-elevated'
+              }`}
             >
-              <Briefcase size={14} className="text-white" />
+              <ClipboardCheck size={14} className={isActive('/portal') ? 'text-accent-violet' : 'text-muted group-hover:text-secondary'} />
+              <span>Portal</span>
+            </Link>
+          </>
+        )}
+
+        {sidebarCollapsed && isClient && (
+          <Link to="/portal" className="flex items-center justify-center py-2" title="Client Portal">
+            <ClipboardCheck size={14} className={isActive('/portal') ? 'text-accent-violet' : 'text-muted hover:text-secondary'} />
+          </Link>
+        )}
+
+        {!sidebarCollapsed && currentWorkspace && (
+          <>
+            <p className="section-label px-3 mt-3">Admin</p>
+            <Link
+              to={`/workspaces/${currentWorkspace.id}/settings`}
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors group ${
+                isActive(`/workspaces/${currentWorkspace.id}/settings`)
+                  ? 'bg-accent-violet/10 text-bright border-l-2 border-accent-violet'
+                  : 'text-secondary hover:text-bright hover:bg-elevated'
+              }`}
+            >
+              <Settings size={14} className={isActive(`/workspaces/${currentWorkspace.id}/settings`) ? 'text-accent-violet' : 'text-muted group-hover:text-secondary'} />
+              <span>Settings</span>
+            </Link>
+          </>
+        )}
+
+        {sidebarCollapsed && currentWorkspace && (
+          <Link to={`/workspaces/${currentWorkspace.id}/settings`} className="flex items-center justify-center py-2" title="Settings">
+            <Settings size={14} className={isActive(`/workspaces/${currentWorkspace.id}/settings`) ? 'text-accent-violet' : 'text-muted hover:text-secondary'} />
+          </Link>
+        )}
+      </div>
+
+      <div className="px-3 py-3 border-t border-subtle flex-shrink-0">
+        {!sidebarCollapsed ? (
+          <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-elevated transition-colors">
+            <div className="w-9 h-9 rounded-xl bg-gradient-warm flex items-center justify-center flex-shrink-0">
+              <span className="text-xs font-bold text-white">{userInitials}</span>
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="text-sm font-medium text-bright truncate">{user?.name || 'User'}</div>
+              <div className="text-[11px] text-muted truncate">{user?.email || ''}</div>
+            </div>
+            <button
+              onClick={logout}
+              className="p-1.5 rounded-lg text-muted hover:text-accent-red hover:bg-accent-red/10 transition-colors"
+              title="Log out"
+            >
+              <LogOut size={14} />
+            </button>
+            <button
+              onClick={toggleSidebarCollapse}
+              className="p-1.5 rounded-lg text-muted hover:text-primary hover:bg-hover transition-colors"
+              title="Collapse sidebar"
+            >
+              <ChevronLeft size={14} />
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-2">
+            <div className="w-9 h-9 rounded-xl bg-gradient-warm flex items-center justify-center">
+              <span className="text-xs font-bold text-white">{userInitials}</span>
+            </div>
+            <button
+              onClick={toggleSidebarCollapse}
+              className="p-1 rounded-lg text-muted hover:text-primary hover:bg-hover transition-colors"
+              title="Expand sidebar"
+            >
+              <ChevronRight size={14} />
             </button>
           </div>
         )}
-
-        {/* Divider */}
-        {!sidebarCollapsed && <div className="border-t border-white/[0.04] my-1" />}
-
-        {/* Nav Items */}
-        {!sidebarCollapsed && currentWorkspace && (
-          <Link
-            to="/boards"
-            className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150 group ${
-              isActive('/boards') && !isActive('/boards/')
-                ? 'bg-accent-blue/10 text-white'
-                : 'text-white/50 hover:text-white/80 hover:bg-white/[0.04]'
-            }`}
-          >
-            <span className={`flex-shrink-0 ${isActive('/boards') && !isActive('/boards/') ? 'text-accent-blue' : 'text-white/40 group-hover:text-white/60'}`}>
-              <FolderKanban size={18} />
-            </span>
-            <span>Boards</span>
-          </Link>
-        )}
-
-        {!sidebarCollapsed && !currentWorkspace && (
-          <Link
-            to="/boards"
-            className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150 group ${
-              isActive('/boards')
-                ? 'bg-accent-blue/10 text-white'
-                : 'text-white/50 hover:text-white/80 hover:bg-white/[0.04]'
-            }`}
-          >
-            <span className={`flex-shrink-0 ${isActive('/boards') ? 'text-accent-blue' : 'text-white/40 group-hover:text-white/60'}`}>
-              <FolderKanban size={18} />
-            </span>
-            <span>Boards</span>
-          </Link>
-        )}
-
-        {/* Board List */}
-        {!sidebarCollapsed && boards.length > 0 && (
-          <>
-            <div className="border-t border-white/[0.04] my-2" />
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-white/25 px-3 mb-1">Your Boards</p>
-            <div className="space-y-0.5">
-              {boards.slice(0, 10).map((board) => (
-                <Link
-                  key={board.id}
-                  to={`/boards/${board.id}`}
-                  className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sm transition-all duration-150 group ${
-                    isActive(`/boards/${board.id}`)
-                      ? 'bg-white/[0.06] text-white'
-                      : 'text-white/40 hover:text-white/70 hover:bg-white/[0.03]'
-                  }`}
-                >
-                  <div
-                    className="w-4 h-4 rounded flex-shrink-0"
-                    style={{ backgroundColor: board.background_color || board.background || '#6366f1' }}
-                  />
-                  <span className="truncate">{board.title}</span>
-                </Link>
-              ))}
-            </div>
-          </>
-        )}
-
-        {/* Members & Settings links */}
-        {!sidebarCollapsed && currentWorkspace && (
-          <>
-            <div className="border-t border-white/[0.04] my-2" />
-            <Link
-              to={`/workspaces/${currentWorkspace.id}/members`}
-              className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150 group ${
-                isActive(`/workspaces/${currentWorkspace.id}/members`)
-                  ? 'bg-accent-blue/10 text-white'
-                  : 'text-white/50 hover:text-white/80 hover:bg-white/[0.04]'
-              }`}
-            >
-              <span className={`flex-shrink-0 ${isActive(`/workspaces/${currentWorkspace.id}/members`) ? 'text-accent-blue' : 'text-white/40 group-hover:text-white/60'}`}>
-                <Users size={18} />
-              </span>
-              <span>Members</span>
-            </Link>
-            <Link
-              to={`/workspaces/${currentWorkspace.id}/settings`}
-              className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-all duration-150 group ${
-                isActive(`/workspaces/${currentWorkspace.id}/settings`)
-                  ? 'bg-accent-blue/10 text-white'
-                  : 'text-white/50 hover:text-white/80 hover:bg-white/[0.04]'
-              }`}
-            >
-              <span className={`flex-shrink-0 ${isActive(`/workspaces/${currentWorkspace.id}/settings`) ? 'text-accent-blue' : 'text-white/40 group-hover:text-white/60'}`}>
-                <Settings size={18} />
-              </span>
-              <span>Workspace Settings</span>
-            </Link>
-          </>
-        )}
       </div>
 
-      {/* Bottom section */}
-      <div className="p-3 border-t border-white/[0.06] space-y-1">
-        {!sidebarCollapsed && (
-          <button
-            onClick={() => setShowCreateWsModal(true)}
-            className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-accent-blue/60 hover:text-accent-blue hover:bg-accent-blue/5 transition-all w-full"
-          >
-            <Plus size={18} />
-            <span>New Workspace</span>
-          </button>
-        )}
-        <button
-          onClick={logout}
-          className="flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-white/40 hover:text-red-400 hover:bg-red-500/5 transition-all w-full"
-        >
-          <LogOut size={18} />
-          {!sidebarCollapsed && <span>Log out</span>}
-        </button>
-      </div>
-
-      {/* Collapse button */}
-      <button
-        onClick={toggleSidebarCollapse}
-        className="absolute -right-3 top-20 w-6 h-6 rounded-full bg-surface-2 border border-white/[0.1] flex items-center justify-center text-white/40 hover:text-white/80 hover:bg-surface-3 transition-all z-40"
-      >
-        {sidebarCollapsed ? <ChevronRight size={12} /> : <ChevronLeft size={12} />}
-      </button>
-
-      {/* Create Workspace Modal */}
       <AnimatePresence>
         {showCreateWsModal && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
             className="fixed inset-0 z-50 flex items-center justify-center p-4"
             onClick={() => setShowCreateWsModal(false)}
           >
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
+            <div className="absolute inset-0 bg-black/60" />
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              initial={{ opacity: 0, scale: 0.97, y: 8 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-              className="relative w-full max-w-md glass-strong rounded-2xl shadow-glass p-6"
+              exit={{ opacity: 0, scale: 0.97, y: 8 }}
+              transition={{ duration: 0.2 }}
+              className="relative w-full max-w-md bg-tertiary border border-default rounded-xl shadow-panel p-6"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <h2 className="text-lg font-bold text-white">Create New Workspace</h2>
-                  <p className="text-xs text-white/40 mt-0.5">Set up a new workspace for your team</p>
-                </div>
-                <button onClick={() => setShowCreateWsModal(false)} className="p-1.5 rounded-lg text-white/30 hover:text-white/70 hover:bg-white/5 transition">
+              <div className="flex items-center justify-between mb-5">
+                <h2 className="text-base font-semibold text-bright">Create New Workspace</h2>
+                <button onClick={() => setShowCreateWsModal(false)} className="p-1.5 rounded-lg text-muted hover:text-primary hover:bg-elevated transition-colors">
                   <X size={16} />
                 </button>
               </div>
 
               <form onSubmit={handleCreateWorkspace} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-medium text-white/40 mb-1.5 uppercase tracking-wider">Workspace Name</label>
+                  <label className="block text-xs font-medium text-secondary mb-1.5">Workspace Name</label>
                   <input
                     type="text"
                     value={wsName}
@@ -371,7 +430,7 @@ const Sidebar = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-white/40 mb-1.5 uppercase tracking-wider">Description</label>
+                  <label className="block text-xs font-medium text-secondary mb-1.5">Description</label>
                   <textarea
                     value={wsDescription}
                     onChange={(e) => setWsDescription(e.target.value)}
@@ -381,14 +440,14 @@ const Sidebar = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-white/40 mb-2 uppercase tracking-wider">Color</label>
+                  <label className="block text-xs font-medium text-secondary mb-2">Color</label>
                   <div className="grid grid-cols-6 gap-2">
                     {COLORS.map((c) => (
                       <button
                         key={c}
                         type="button"
                         onClick={() => setWsColor(c)}
-                        className={`w-10 h-10 rounded-xl transition-all duration-150 ${wsColor === c ? 'ring-2 ring-white/80 ring-offset-2 ring-offset-surface-2 scale-110' : 'hover:scale-105 opacity-60 hover:opacity-100'}`}
+                        className={`w-8 h-8 rounded-lg transition-all duration-0.2 ${wsColor === c ? 'ring-2 ring-accent-violet ring-offset-2 ring-offset-tertiary' : 'hover:scale-105 opacity-50 hover:opacity-100'}`}
                         style={{ backgroundColor: c }}
                       />
                     ))}
@@ -411,34 +470,51 @@ const Sidebar = () => {
 
 const TopBar = () => {
   const { user } = useAuthStore();
+  const { sidebarCollapsed, toggleSidebarCollapse } = useUIStore();
+  const location = useLocation();
+
+  const getPageTitle = () => {
+    const path = location.pathname;
+    if (path === '/boards') return 'Boards';
+    if (path.startsWith('/boards/') && path.endsWith('/settings')) return 'Board Settings';
+    if (path.startsWith('/boards/')) return 'Board';
+    if (path.startsWith('/portal/')) return 'Portal';
+    if (path === '/portal') return 'Client Portal';
+    if (path.includes('/settings')) return 'Workspace Settings';
+    if (path.includes('/members')) return 'Members';
+    return 'FlowSync';
+  };
+
   return (
-    <div className="h-14 flex items-center justify-between px-4 bg-surface-1/80 backdrop-blur-xl border-b border-white/[0.06]">
-      <div className="flex items-center gap-3 flex-1 max-w-md">
-        <div className="relative flex-1">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/20" />
-          <input
-            type="text"
-            placeholder="Search boards, cards..."
-            className="w-full pl-9 pr-4 py-2 bg-white/[0.04] border border-white/[0.06] rounded-xl text-sm text-white placeholder-white/25 outline-none focus:border-accent-blue/30 focus:bg-white/[0.06] transition-all"
-          />
-          <kbd className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-white/20 bg-white/[0.06] px-1.5 py-0.5 rounded-md border border-white/[0.08]">
-            /
-          </kbd>
+    <div className="h-14 flex items-center justify-between px-5 bg-secondary border-b border-subtle flex-shrink-0">
+      <div className="flex items-center gap-3">
+        <button
+          onClick={toggleSidebarCollapse}
+          className="p-1.5 rounded-lg text-muted hover:text-primary hover:bg-elevated transition-colors"
+        >
+          <Menu size={18} />
+        </button>
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-muted">FlowSync</span>
+          <span className="text-muted">/</span>
+          <span className="font-medium text-bright">{getPageTitle()}</span>
         </div>
       </div>
-      <div className="flex items-center gap-2">
-        <button className="p-2 rounded-xl text-white/40 hover:text-white/70 hover:bg-white/[0.04] transition-all relative">
-          <Bell size={18} />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-accent-blue rounded-full" />
+      <div className="flex items-center gap-3">
+        <div className="relative">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            type="text"
+            placeholder="Search..."
+            className="input-field w-56 pl-9 py-1.5 text-sm"
+          />
+        </div>
+        <button className="p-2 rounded-xl text-muted hover:text-primary hover:bg-elevated transition-colors relative">
+          <Bell size={16} />
         </button>
-        <div className="w-px h-6 bg-white/[0.06] mx-1" />
-        <div className="flex items-center gap-2.5 px-2 py-1.5 rounded-xl hover:bg-white/[0.04] transition-all cursor-pointer">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-accent-purple to-accent-pink flex items-center justify-center text-[11px] font-bold text-white">
-            {user?.name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '?'}
-          </div>
-          {!user?.name ? null : (
-            <span className="text-sm text-white/70">{user.name}</span>
-          )}
+        <div className="w-px h-6 bg-border-subtle" />
+        <div className="w-8 h-8 rounded-xl bg-gradient-warm flex items-center justify-center text-xs font-bold text-white cursor-pointer">
+          {user?.name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '?'}
         </div>
       </div>
     </div>
@@ -457,7 +533,7 @@ export default function AppLayout() {
   if (!mounted || !token) return null;
 
   return (
-    <div className="h-screen flex overflow-hidden bg-surface-0">
+    <div className="h-screen flex overflow-hidden bg-primary">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
         <TopBar />

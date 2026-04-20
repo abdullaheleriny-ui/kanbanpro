@@ -70,20 +70,20 @@ export default function CalendarView({ lists, boardId, onUpdate }: { lists: List
   return (
     <div className="h-full flex flex-col p-4">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-white">{format(currentMonth, 'MMMM yyyy')}</h3>
+        <h3 className="text-lg font-semibold text-text-primary">{format(currentMonth, 'MMMM yyyy')}</h3>
         <div className="flex items-center gap-1">
-          <button onClick={() => setCurrentMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1))} className="p-1.5 rounded-lg text-white/40 hover:text-white/70 hover:bg-white/[0.04] transition"><ChevronLeft size={18} /></button>
-          <button onClick={() => setCurrentMonth(new Date())} className="px-3 py-1.5 rounded-lg text-xs text-white/50 hover:text-white/80 hover:bg-white/[0.04] transition">Today</button>
-          <button onClick={() => setCurrentMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1))} className="p-1.5 rounded-lg text-white/40 hover:text-white/70 hover:bg-white/[0.04] transition"><ChevronRight size={18} /></button>
+          <button onClick={() => setCurrentMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1))} className="btn-ghost"><ChevronLeft size={18} /></button>
+          <button onClick={() => setCurrentMonth(new Date())} className="btn-ghost text-xs">Today</button>
+          <button onClick={() => setCurrentMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1))} className="btn-ghost"><ChevronRight size={18} /></button>
         </div>
       </div>
 
       <div className="flex-1 flex gap-4 min-h-0">
-        <div className="flex-1 grid grid-cols-7 border border-white/[0.06] rounded-xl overflow-hidden"
+        <div className="flex-1 grid grid-cols-7 card overflow-hidden"
           onDragOver={(e) => e.preventDefault()}
         >
           {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-            <div key={d} className="p-2 text-center text-xs font-semibold text-white/30 bg-surface-2 border-b border-white/[0.06]">{d}</div>
+            <div key={d} className="p-2 text-center text-xs font-semibold text-text-muted bg-elevated border-b border-subtle">{d}</div>
           ))}
           {days.map((day, i) => {
             const key = format(day, 'yyyy-MM-dd');
@@ -98,14 +98,14 @@ export default function CalendarView({ lists, boardId, onUpdate }: { lists: List
                 onClick={() => setSelectedDay(day)}
                 onDragOver={(e) => { e.preventDefault(); setSelectedDay(day); }}
                 onDrop={() => handleDrop(day)}
-                className={`min-h-[80px] p-1.5 border-b border-r border-white/[0.04] cursor-pointer transition-colors ${
-                  isDragOver ? 'bg-accent-blue/[0.08] ring-1 ring-accent-blue/20' :
-                  isSelected ? 'bg-accent-blue/[0.04]' :
-                  isCurrent ? 'hover:bg-white/[0.02]' : 'opacity-30'
+                className={`min-h-[80px] p-1.5 border-b border-r border-subtle cursor-pointer transition-colors duration-150 ${
+                  isDragOver ? 'bg-accent-violet/[0.08] ring-1 ring-accent-violet/20' :
+                  isSelected ? 'bg-accent-violet/[0.06]' :
+                  isCurrent ? 'hover:bg-elevated' : 'opacity-30'
                 }`}
               >
                 <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-medium ${
-                  isToday ? 'bg-accent-blue text-white' : isCurrent ? 'text-white/60' : 'text-white/20'
+                  isToday ? 'bg-accent-violet text-text-bright' : isCurrent ? 'text-text-secondary' : 'text-text-muted'
                 }`}>{format(day, 'd')}</span>
                 <div className="mt-1 space-y-0.5">
                   {dayCards.slice(0, 3).map((card) => {
@@ -117,7 +117,7 @@ export default function CalendarView({ lists, boardId, onUpdate }: { lists: List
                         onDragStart={() => setDragCard(card)}
                         onDragEnd={() => setDragCard(null)}
                         className={`px-1.5 py-0.5 rounded text-[10px] truncate font-medium cursor-grab active:cursor-grabbing flex items-center gap-0.5 ${
-                          overdue ? 'bg-red-500/20 text-red-300' : 'bg-white/[0.06] text-white/60'
+                          overdue ? 'bg-accent-red/20 text-red-300' : 'bg-elevated text-text-primary'
                         }`}
                       >
                         <GripVertical size={8} className="opacity-30 flex-shrink-0" />
@@ -125,7 +125,7 @@ export default function CalendarView({ lists, boardId, onUpdate }: { lists: List
                       </div>
                     );
                   })}
-                  {dayCards.length > 3 && <div className="text-[10px] text-white/20 px-1.5">+{dayCards.length - 3} more</div>}
+                  {dayCards.length > 3 && <div className="text-[10px] text-text-muted px-1.5">+{dayCards.length - 3} more</div>}
                 </div>
               </div>
             );
@@ -133,23 +133,23 @@ export default function CalendarView({ lists, boardId, onUpdate }: { lists: List
         </div>
 
         {selectedDay && (
-          <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="w-64 flex-shrink-0 glass rounded-xl p-4 overflow-y-auto">
-            <h4 className="text-sm font-semibold text-white mb-3">{format(selectedDay, 'EEEE, MMM d')}</h4>
+          <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2 }} className="w-64 flex-shrink-0 card p-4 overflow-y-auto">
+            <h4 className="text-sm font-semibold text-text-primary mb-3">{format(selectedDay, 'EEEE, MMM d')}</h4>
             {selectedCards.length === 0 ? (
               <div className="text-center py-8">
-                <p className="text-xs text-white/20 mb-2">No tasks due</p>
-                <p className="text-[10px] text-white/10">Drag a task here to set its due date</p>
+                <p className="text-xs text-text-muted mb-2">No tasks due</p>
+                <p className="text-2xs text-text-muted">Drag a task here to set its due date</p>
               </div>
             ) : (
               <div className="space-y-2">
                 {selectedCards.map((card) => (
-                  <div key={card.id} className="p-2.5 bg-white/[0.03] rounded-lg border border-white/[0.06]">
-                    <div className="text-sm text-white/80 font-medium">{card.title}</div>
-                    <div className="text-xs text-white/30 mt-1">{card.listTitle}</div>
+                  <div key={card.id} className="p-2.5 bg-secondary rounded-lg border border-subtle">
+                    <div className="text-sm text-text-primary font-medium">{card.title}</div>
+                    <div className="text-xs text-text-muted mt-1">{card.listTitle}</div>
                     {card.labels?.length > 0 && (
                       <div className="flex gap-1 mt-1.5">
                         {card.labels.map((l) => (
-                          <span key={l.id} className="px-1.5 py-0.5 rounded text-[9px] text-white font-medium" style={{ backgroundColor: l.color + 'cc' }}>{l.name}</span>
+                          <span key={l.id} className="badge text-text-bright" style={{ backgroundColor: l.color + 'cc' }}>{l.name}</span>
                         ))}
                       </div>
                     )}

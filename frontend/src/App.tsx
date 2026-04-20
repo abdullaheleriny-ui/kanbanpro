@@ -9,6 +9,8 @@ import BoardsPage from './pages/BoardsPage';
 import BoardViewPage from './pages/BoardViewPage';
 import BoardSettingsPage from './pages/BoardSettingsPage';
 import WorkspaceSettingsPage from './pages/WorkspaceSettingsPage';
+import PortalPage from './pages/PortalPage';
+import PortalBoardView from './pages/PortalBoardView';
 import AppLayout from './components/AppLayout';
 
 function ProtectedRoute() {
@@ -19,6 +21,10 @@ function ProtectedRoute() {
 }
 
 export default function App() {
+  useEffect(() => {
+    document.title = 'FlowSync';
+  }, []);
+
   return (
     <>
       <Routes>
@@ -31,6 +37,8 @@ export default function App() {
             <Route path="/boards" element={<BoardsPage />} />
             <Route path="/boards/:boardId" element={<BoardViewPage />} />
             <Route path="/boards/:boardId/settings" element={<BoardSettingsPage />} />
+            <Route path="/portal" element={<PortalPage />} />
+            <Route path="/portal/boards/:boardId" element={<PortalBoardView />} />
             <Route path="/workspaces/:workspaceId/settings" element={<WorkspaceSettingsPage />} />
             <Route path="/workspaces/:workspaceId/members" element={<WorkspaceSettingsPage />} />
           </Route>

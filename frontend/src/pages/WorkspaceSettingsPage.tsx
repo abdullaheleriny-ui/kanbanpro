@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { fetchAPI } from '../lib/api';
 import { toast } from '../components/ToastContainer';
 import { useWorkspaceStore } from '../store';
-import { ArrowLeft, Settings, Users, Link as LinkIcon, Plus, Trash2, UserMinus, Copy, RefreshCw, X } from 'lucide-react';
+import { ArrowLeft, Settings, Users, Link as LinkIcon, Plus, UserMinus, Copy, RefreshCw } from 'lucide-react';
 
 interface WorkspaceData {
   id: string;
@@ -31,9 +31,9 @@ interface Invitation {
 }
 
 const COLORS = [
-  '#6366f1', '#8b5cf6', '#ec4899', '#ef4444',
-  '#f59e0b', '#10b981', '#06b6d4', '#3b82f6',
-  '#a855f7', '#f97316', '#14b8a6', '#64748b',
+  '#3B82F6', '#22D3EE', '#10b981', '#f59e0b',
+  '#ef4444', '#ec4899', '#f97316', '#14b8a6',
+  '#6366f1', '#8b5cf6', '#06b6d4', '#64748b',
 ];
 
 type Tab = 'general' | 'members' | 'invite';
@@ -48,7 +48,7 @@ export default function WorkspaceSettingsPage() {
   const { workspaceId } = useParams<{ workspaceId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
-  const { updateWorkspace, deleteWorkspace: deleteWs, loadMembers, addMember, removeMember: removeMemberFromStore, updateMemberRole, getInviteLink } = useWorkspaceStore();
+  const { updateWorkspace, deleteWorkspace: deleteWs, addMember, removeMember: removeMemberFromStore, updateMemberRole, getInviteLink } = useWorkspaceStore();
 
   const [workspace, setWorkspace] = useState<WorkspaceData | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
@@ -229,96 +229,96 @@ export default function WorkspaceSettingsPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-full">
-        <div className="w-8 h-8 border-2 border-accent-blue/30 border-t-accent-blue rounded-full animate-spin" />
+      <div className="flex items-center justify-center h-full bg-primary">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-2 border-accent-violet/30 border-t-accent-violet rounded-full animate-spin" />
+          <span className="text-sm text-muted">Loading workspace…</span>
+        </div>
       </div>
     );
   }
 
   if (!workspace) {
-    return <div className="flex items-center justify-center h-full text-white/40">Workspace not found</div>;
+    return <div className="flex items-center justify-center h-full bg-primary text-muted">Workspace not found</div>;
   }
 
   return (
-    <div className="h-full overflow-y-auto">
+    <div className="h-full overflow-y-auto bg-primary">
       <div className="max-w-3xl mx-auto p-6 lg:p-8">
-        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-3 mb-6">
+        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="flex items-center gap-3 mb-6">
           <button
             onClick={() => navigate('/boards')}
-            className="p-1.5 rounded-lg text-white/30 hover:text-white/60 hover:bg-white/[0.04] transition"
+            className="p-1.5 rounded-lg text-muted hover:text-secondary hover:bg-tertiary transition-colors duration-150"
           >
             <ArrowLeft size={16} />
           </button>
-          <h1 className="text-xl font-bold text-white">Workspace Settings</h1>
+          <h1 className="text-xl font-bold text-gradient">Workspace Settings</h1>
         </motion.div>
 
-        {/* Tabs */}
-        <div className="flex gap-1 mb-6 p-1 bg-white/[0.02] rounded-xl border border-white/[0.06] w-fit">
+        <div className="flex gap-1 mb-6 p-1.5 bg-tertiary rounded-xl border border-subtle w-fit">
           {TABS.map((t) => (
             <button
               key={t.key}
               onClick={() => setTab(t.key)}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
                 tab === t.key
-                  ? 'bg-accent-blue/10 text-accent-blue shadow-card'
-                  : 'text-white/40 hover:text-white/60 hover:bg-white/[0.03]'
+                  ? 'bg-accent-violet/15 text-accent-violet'
+                  : 'text-muted hover:text-secondary hover:bg-elevated'
               }`}
             >
               <t.icon size={14} />
               {t.label}
-              {t.key === 'members' && <span className="text-[11px] text-white/25">({members.length})</span>}
+              {t.key === 'members' && <span className="text-xs text-muted">({members.length})</span>}
             </button>
           ))}
         </div>
 
-        {/* General Tab */}
         {tab === 'general' && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
-            <div className="glass rounded-2xl p-5 space-y-5">
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="space-y-5">
+            <div className="card p-5 space-y-5">
               <div>
-                <label className="block text-xs font-semibold text-white/30 mb-1.5 uppercase tracking-wider">Workspace Name</label>
+                <label className="section-label">Workspace Name</label>
                 <input type="text" value={name} onChange={(e) => setName(e.target.value)} className="input-field" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-white/30 mb-1.5 uppercase tracking-wider">Description</label>
+                <label className="section-label">Description</label>
                 <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="What is this workspace about?" className="input-field resize-none" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-white/30 mb-2 uppercase tracking-wider">Color</label>
+                <label className="section-label">Color</label>
                 <div className="grid grid-cols-6 gap-2">
                   {COLORS.map((c) => (
                     <button
                       key={c}
                       type="button"
                       onClick={() => setWsColor(c)}
-                      className={`w-10 h-10 rounded-xl transition-all duration-150 ${wsColor === c ? 'ring-2 ring-white/80 ring-offset-2 ring-offset-surface-2 scale-110' : 'hover:scale-105 opacity-60 hover:opacity-100'}`}
+                      className={`w-10 h-10 rounded-xl transition-all duration-150 ${wsColor === c ? 'ring-2 ring-accent-violet ring-offset-2 ring-offset-primary scale-110' : 'hover:scale-105 opacity-60 hover:opacity-100'}`}
                       style={{ backgroundColor: c }}
                     />
                   ))}
                 </div>
               </div>
               <div className="flex items-center gap-3 pt-2">
-                <button onClick={saveGeneral} disabled={saving} className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed">
+                <button onClick={saveGeneral} disabled={saving} className="btn-primary">
                   {saving ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'Save Changes'}
                 </button>
               </div>
             </div>
 
-            <div className="glass rounded-2xl p-5 border-red-500/10">
-              <h3 className="text-sm font-semibold text-red-400 mb-1">Danger Zone</h3>
-              <p className="text-xs text-white/30 mb-3">Once you delete a workspace, there is no going back. All boards and data will be permanently removed.</p>
-              <button onClick={handleDeleteWorkspace} disabled={deleting} className="px-4 py-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 hover:border-red-500/30 disabled:opacity-50 text-red-400 rounded-xl text-sm font-medium transition-all">
+            <div className="card p-5 border-accent-red/30">
+              <h3 className="text-sm font-semibold text-accent-red mb-1">Danger Zone</h3>
+              <p className="text-xs text-muted mb-3">Once you delete a workspace, there is no going back. All boards and data will be permanently removed.</p>
+              <button onClick={handleDeleteWorkspace} disabled={deleting} className="btn-danger">
                 {deleting ? 'Deleting...' : 'Delete Workspace'}
               </button>
             </div>
           </motion.div>
         )}
 
-        {/* Members Tab */}
         {tab === 'members' && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="space-y-4">
             {isAdmin && (
-              <form onSubmit={inviteMember} className="glass rounded-2xl p-4 space-y-3">
+              <form onSubmit={inviteMember} className="card p-4 space-y-3">
                 <div className="flex gap-3">
                   <input
                     type="email"
@@ -336,7 +336,7 @@ export default function WorkspaceSettingsPage() {
                     <option value="member">Member</option>
                     <option value="admin">Admin</option>
                   </select>
-                  <button type="submit" disabled={inviting} className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap">
+                  <button type="submit" disabled={inviting} className="btn-primary">
                     {inviting ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <><Plus size={14} /> Invite</>}
                   </button>
                 </div>
@@ -345,17 +345,15 @@ export default function WorkspaceSettingsPage() {
 
             {invitations.length > 0 && (
               <div className="space-y-2">
-                <p className="text-xs font-semibold text-white/30 uppercase tracking-wider px-1">Pending Invitations</p>
+                <p className="section-label px-1">Pending Invitations</p>
                 {invitations.map((inv) => (
-                  <div key={inv.id} className="glass rounded-xl px-4 py-3 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-accent-pink to-accent-orange flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
-                        {inv.email.charAt(0).toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-sm text-white font-medium truncate">{inv.email}</div>
-                        <div className="text-xs text-white/30">{inv.role} &middot; Pending</div>
-                      </div>
+                  <div key={inv.id} className="card px-4 py-3 flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-full bg-gradient-warm flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
+                      {inv.email.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm text-bright font-medium truncate">{inv.email}</div>
+                      <div className="text-xs text-muted">{inv.role} &middot; Pending</div>
                     </div>
                   </div>
                 ))}
@@ -363,16 +361,16 @@ export default function WorkspaceSettingsPage() {
             )}
 
             <div className="space-y-2">
-              <p className="text-xs font-semibold text-white/30 uppercase tracking-wider px-1">Members</p>
+              <p className="section-label px-1">Members</p>
               {members.map((member) => (
-                <div key={member.id} className="glass rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+                <div key={member.id} className="card px-4 py-3 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-accent-blue to-accent-purple flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-gradient-brand flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
                       {(member.name || 'U').split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)}
                     </div>
                     <div className="min-w-0">
-                      <div className="text-sm text-white font-medium truncate">{member.name}</div>
-                      <div className="text-xs text-white/30 truncate">{member.email}</div>
+                      <div className="text-sm text-bright font-medium truncate">{member.name}</div>
+                      <div className="text-xs text-muted truncate">{member.email}</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
@@ -380,18 +378,18 @@ export default function WorkspaceSettingsPage() {
                       <select
                         value={member.role || 'member'}
                         onChange={(e) => changeRole(member.id, e.target.value)}
-                        className="text-[11px] text-white/40 bg-white/[0.04] border border-white/[0.08] px-2 py-1 rounded-lg outline-none [color-scheme:dark]"
+                        className="text-[11px] text-secondary bg-elevated border border-subtle px-2 py-1 rounded-lg outline-none [color-scheme:dark]"
                       >
                         <option value="member">Member</option>
                         <option value="admin">Admin</option>
                       </select>
                     ) : (
                       member.role && (
-                        <span className="text-[11px] text-white/25 bg-white/[0.04] px-2 py-0.5 rounded-md">{member.role}</span>
+                        <span className="badge bg-elevated text-secondary">{member.role}</span>
                       )
                     )}
                     {isAdmin && member.role !== 'owner' && (
-                      <button onClick={() => removeMember(member.id)} className="p-1.5 rounded-lg text-red-400/50 hover:text-red-400 hover:bg-red-500/10 transition">
+                      <button onClick={() => removeMember(member.id)} className="p-1.5 rounded-lg text-accent-red/50 hover:text-accent-red hover:bg-accent-red/10 transition-colors duration-150">
                         <UserMinus size={14} />
                       </button>
                     )}
@@ -399,19 +397,18 @@ export default function WorkspaceSettingsPage() {
                 </div>
               ))}
               {members.length === 0 && (
-                <div className="text-center py-12 text-white/20">No members yet. Invite someone!</div>
+                <div className="text-center py-12 text-muted">No members yet. Invite someone!</div>
               )}
             </div>
           </motion.div>
         )}
 
-        {/* Invite Link Tab */}
         {tab === 'invite' && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
-            <div className="glass rounded-2xl p-5 space-y-4">
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="space-y-5">
+            <div className="card p-5 space-y-4">
               <div>
-                <h3 className="text-sm font-semibold text-white/80 mb-1">Invite Link</h3>
-                <p className="text-xs text-white/30 mb-4">Share this link to let others join your workspace.</p>
+                <h3 className="text-sm font-semibold text-bright mb-1">Invite Link</h3>
+                <p className="text-xs text-muted mb-4">Share this link to let others join your workspace.</p>
               </div>
 
               {inviteLink ? (
@@ -420,25 +417,25 @@ export default function WorkspaceSettingsPage() {
                     type="text"
                     value={buildJoinUrl(inviteLink)}
                     readOnly
-                    className="input-field flex-1 text-white/60"
+                    className="input-field flex-1 text-secondary"
                   />
                   <button
                     onClick={() => copyToClipboard(buildJoinUrl(inviteLink))}
-                    className="p-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white/50 hover:text-white hover:bg-white/[0.08] transition-all"
+                    className="p-2.5 rounded-lg bg-elevated border border-subtle text-muted hover:text-bright hover:bg-hover transition-colors duration-150"
                     title="Copy to clipboard"
                   >
                     <Copy size={16} />
                   </button>
                 </div>
               ) : (
-                <div className="text-sm text-white/30 py-4 text-center">No active invite link. Generate one below.</div>
+                <div className="text-sm text-muted py-4 text-center">No active invite link. Generate one below.</div>
               )}
 
               <div className="flex items-center gap-3 pt-2">
                 <button
                   onClick={generateInviteLink}
                   disabled={generatingLink}
-                  className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                  className="btn-primary inline-flex items-center gap-2"
                 >
                   {generatingLink ? (
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -450,7 +447,7 @@ export default function WorkspaceSettingsPage() {
                 {inviteLink && (
                   <button
                     onClick={revokeInviteLink}
-                    className="px-4 py-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 hover:border-red-500/30 text-red-400 rounded-xl text-sm font-medium transition-all"
+                    className="btn-danger"
                   >
                     Revoke Link
                   </button>

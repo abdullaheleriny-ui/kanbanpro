@@ -111,6 +111,10 @@ func main() {
 
 	mux.HandleFunc("POST /workspaces/join", withAuth(workspaceJoinByTokenRoute))
 
+	mux.HandleFunc("POST /boards/{boardID}/cards/{cardID}/feedback", withAuth(cardFeedbackRoute))
+	mux.HandleFunc("PATCH /boards/{boardID}/cards/{cardID}/uat-status", withAuth(cardUatStatusRoute))
+	mux.HandleFunc("GET /portal/boards", withAuth(portalBoardsRoute))
+
 	mux.HandleFunc("GET /workspaces", withAuth(workspacesRoute))
 	mux.HandleFunc("POST /workspaces", withAuth(workspacesRoute))
 	mux.HandleFunc("GET /workspaces/{workspaceID}", withAuth(workspaceRoute))
@@ -170,6 +174,26 @@ func checkBoardAccess(boardID, userID string) bool {
 		return false
 	}
 	return count > 0
+}
+
+func getBoardMemberRole(boardID, userID string) string {
+	var role string
+	err := database.QueryRow(
+		"SELECT role FROM board_members WHERE board_id = $1 AND user_id = $2",
+		boardID, userID).Scan(&role)
+	if err != nil {
+		return ""
+	}
+	return role
+}
+
+func isClientRole(boardID, userID string) bool {
+	return getBoardMemberRole(boardID, userID) == "client"
+}
+
+func canEditBoard(boardID, userID string) bool {
+	role := getBoardMemberRole(boardID, userID)
+	return role == "admin" || role == "member"
 }
 
 func boardExists(boardID string) bool {
@@ -587,7 +611,7 @@ func getBoardListsWithCards(boardID string) ([]map[string]interface{}, error) {
 func getCardsForList(listID string) ([]map[string]interface{}, error) {
 	rows, err := database.Query(
 		`SELECT c.id, c.list_id, c.title, c.description, c.position, c.due_date,
-		        c.is_archived, c.created_at, c.updated_at
+		        c.is_archived, c.created_at, c.updated_at, c.uat_status
 		 FROM cards c WHERE c.list_id = $1 ORDER BY c.position ASC`, listID)
 	if err != nil {
 		return nil, err
@@ -602,12 +626,14 @@ func getCardsForList(listID string) ([]map[string]interface{}, error) {
 		var dueDate sql.NullTime
 		var isArchived bool
 		var createdAt, updatedAt time.Time
-		rows.Scan(&id, &listID, &title, &desc, &position, &dueDate, &isArchived, &createdAt, &updatedAt)
+		var uatStatus sql.NullString
+		rows.Scan(&id, &listID, &title, &desc, &position, &dueDate, &isArchived, &createdAt, &updatedAt, &uatStatus)
 
 		card := map[string]interface{}{
 			"id": id, "listId": listID, "title": title,
 			"description": desc.String, "position": position,
 			"isArchived": isArchived, "createdAt": createdAt, "updatedAt": updatedAt,
+			"uatStatus": uatStatus.String,
 		}
 		if dueDate.Valid {
 			card["dueDate"] = dueDate.Time
@@ -849,7 +875,7 @@ func boardCardsRoute(w http.ResponseWriter, r *http.Request) {
 
 	rows, err := database.Query(
 		`SELECT c.id, c.list_id, c.title, c.description, c.position, c.due_date,
-		        c.is_archived, c.created_at, c.updated_at
+		        c.is_archived, c.created_at, c.updated_at, c.uat_status
 		 FROM cards c
 		 JOIN lists l ON c.list_id = l.id
 		 WHERE l.board_id = $1
@@ -868,12 +894,14 @@ func boardCardsRoute(w http.ResponseWriter, r *http.Request) {
 		var dueDate sql.NullTime
 		var isArchived bool
 		var createdAt, updatedAt time.Time
-		rows.Scan(&id, &listID, &title, &desc, &position, &dueDate, &isArchived, &createdAt, &updatedAt)
+		var uatStatus sql.NullString
+		rows.Scan(&id, &listID, &title, &desc, &position, &dueDate, &isArchived, &createdAt, &updatedAt, &uatStatus)
 
 		card := map[string]interface{}{
 			"id": id, "listId": listID, "title": title,
 			"description": desc.String, "position": position,
 			"isArchived": isArchived, "createdAt": createdAt, "updatedAt": updatedAt,
+			"uatStatus": uatStatus.String,
 		}
 		if dueDate.Valid {
 			card["dueDate"] = dueDate.Time
@@ -891,6 +919,11 @@ func boardCardCreateRoute(w http.ResponseWriter, r *http.Request) {
 
 	if !checkBoardAccess(boardID, userID) {
 		writeJSON(w, http.StatusForbidden, map[string]string{"error": "Access denied"})
+		return
+	}
+
+	if isClientRole(boardID, userID) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "Clients cannot create cards"})
 		return
 	}
 
@@ -979,6 +1012,21 @@ func boardCardRoute(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		if isClientRole(boardID, userID) {
+			if len(body) != 1 || body["uatStatus"] == nil {
+				writeJSON(w, http.StatusForbidden, map[string]string{"error": "Clients can only update UAT status"})
+				return
+			}
+			_, err := database.Exec("UPDATE cards SET uat_status = $1 WHERE id = $2", body["uatStatus"], cardID)
+			if err != nil {
+				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+				return
+			}
+			logActivity(boardID, cardID, userID, "updated_uat_status", fmt.Sprintf("UAT status set to %v", body["uatStatus"]))
+			writeJSON(w, http.StatusOK, map[string]string{"message": "UAT status updated"})
+			return
+		}
+
 		sets := []string{}
 		args := []interface{}{}
 		argN := 1
@@ -1050,6 +1098,11 @@ func boardCardRoute(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"message": "Card updated"})
 
 	case http.MethodDelete:
+		if isClientRole(boardID, userID) {
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": "Clients cannot delete cards"})
+			return
+		}
+
 		tx, err := database.Begin()
 		if err != nil {
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
@@ -1262,7 +1315,7 @@ func cardCommentsRoute(w http.ResponseWriter, r *http.Request) {
 	}
 	cardID := extractCardID(r.URL.Path)
 	rows, err := database.Query(
-		`SELECT c.id, c.card_id, c.author_id, c.content, c.created_at, c.updated_at, u.name
+		`SELECT c.id, c.card_id, c.author_id, c.content, c.created_at, c.updated_at, u.name, c.type
 		 FROM comments c LEFT JOIN users u ON c.author_id = u.id
 		 WHERE c.card_id = $1 ORDER BY c.created_at ASC`, cardID)
 	if err != nil {
@@ -1276,10 +1329,16 @@ func cardCommentsRoute(w http.ResponseWriter, r *http.Request) {
 		var id, cID, userID, content string
 		var createdAt, updatedAt time.Time
 		var userName sql.NullString
-		rows.Scan(&id, &cID, &userID, &content, &createdAt, &updatedAt, &userName)
+		var commentType sql.NullString
+		rows.Scan(&id, &cID, &userID, &content, &createdAt, &updatedAt, &userName, &commentType)
+		cType := "comment"
+		if commentType.Valid && commentType.String != "" {
+			cType = commentType.String
+		}
 		c := map[string]interface{}{
 			"id": id, "cardId": cID, "userId": userID,
 			"content": content, "createdAt": createdAt, "updatedAt": updatedAt,
+			"type": cType,
 		}
 		if userName.Valid {
 			c["userName"] = userName.String
@@ -3642,6 +3701,138 @@ func workspaceBoardCreateRoute(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusCreated, map[string]string{"id": boardID})
+}
+
+func cardFeedbackRoute(w http.ResponseWriter, r *http.Request) {
+	userID := getUserID(r)
+	parts := pathParts(r.URL.Path)
+	boardID := parts[1]
+	cardID := parts[3]
+
+	if !checkBoardAccess(boardID, userID) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "Access denied"})
+		return
+	}
+
+	var body struct {
+		Type    string `json:"type"`
+		Message string `json:"message"`
+	}
+	if err := readJSON(r, &body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid JSON"})
+		return
+	}
+
+	validTypes := map[string]bool{"comment": true, "issue": true, "approval": true, "rejection": true}
+	if !validTypes[body.Type] {
+		body.Type = "comment"
+	}
+
+	if body.Type == "rejection" && body.Message == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Rejection must include a message"})
+		return
+	}
+
+	if body.Message == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Message is required"})
+		return
+	}
+
+	commentID := uuid.New().String()
+	_, err := database.Exec(
+		`INSERT INTO comments (id, card_id, author_id, content, type, created_at)
+		 VALUES ($1, $2, $3, $4, $5, $6)`,
+		commentID, cardID, userID, body.Message, body.Type, time.Now().UTC())
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	actionMap := map[string]string{
+		"comment": "added_comment", "issue": "reported_issue",
+		"approval": "approved_card", "rejection": "rejected_card",
+	}
+	detailsMap := map[string]string{
+		"comment": "Added feedback", "issue": "Reported an issue",
+		"approval": "Approved task", "rejection": "Rejected task",
+	}
+	logActivity(boardID, cardID, userID, actionMap[body.Type], detailsMap[body.Type])
+
+	writeJSON(w, http.StatusOK, map[string]string{"id": commentID, "message": "Feedback submitted"})
+}
+
+func cardUatStatusRoute(w http.ResponseWriter, r *http.Request) {
+	userID := getUserID(r)
+	parts := pathParts(r.URL.Path)
+	boardID := parts[1]
+	cardID := parts[3]
+
+	if !checkBoardAccess(boardID, userID) {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "Access denied"})
+		return
+	}
+
+	role := getBoardMemberRole(boardID, userID)
+	if role == "guest" || role == "viewer" {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": "Insufficient permissions"})
+		return
+	}
+
+	var body struct {
+		Status string `json:"status"`
+	}
+	if err := readJSON(r, &body); err != nil || body.Status == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "status is required"})
+		return
+	}
+
+	validStatuses := map[string]bool{"pending": true, "in_test": true, "approved": true, "rejected": true}
+	if !validStatuses[body.Status] {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Invalid status. Use: pending, in_test, approved, rejected"})
+		return
+	}
+
+	_, err := database.Exec("UPDATE cards SET uat_status = $1 WHERE id = $2", body.Status, cardID)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+
+	logActivity(boardID, cardID, userID, "updated_uat_status", fmt.Sprintf("Set UAT status to %s", body.Status))
+	writeJSON(w, http.StatusOK, map[string]string{"message": "UAT status updated", "status": body.Status})
+}
+
+func portalBoardsRoute(w http.ResponseWriter, r *http.Request) {
+	userID := getUserID(r)
+
+	rows, err := database.Query(
+		`SELECT b.id, b.title, b.description, b.background, b.visibility, b.created_at,
+		        bm.role as board_role, w.name as workspace_name
+		 FROM boards b
+		 JOIN board_members bm ON b.id = bm.board_id
+		 LEFT JOIN workspaces w ON b.workspace_id = w.id
+		 WHERE bm.user_id = $1 AND bm.role = 'client'
+		 ORDER BY b.updated_at DESC`, userID)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
+	defer rows.Close()
+
+	boards := []map[string]interface{}{}
+	for rows.Next() {
+		var id, title, visibility, boardRole string
+		var desc, bg, wsName sql.NullString
+		var createdAt time.Time
+		rows.Scan(&id, &title, &desc, &bg, &visibility, &createdAt, &boardRole, &wsName)
+		boards = append(boards, map[string]interface{}{
+			"id": id, "title": title, "description": desc.String,
+			"background": bg.String, "visibility": visibility,
+			"createdAt": createdAt, "boardRole": boardRole,
+			"workspaceName": wsName.String,
+		})
+	}
+	writeJSON(w, http.StatusOK, boards)
 }
 
 func init() {

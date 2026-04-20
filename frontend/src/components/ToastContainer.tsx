@@ -22,16 +22,16 @@ export function toast(message: string, type: ToastType = 'success') {
 }
 
 const icons = {
-  success: <CheckCircle size={16} className="text-emerald-400" />,
-  error: <AlertCircle size={16} className="text-red-400" />,
-  info: <Info size={16} className="text-blue-400" />,
+  success: <CheckCircle size={16} className="text-accent-green" />,
+  error: <AlertCircle size={16} className="text-accent-red" />,
+  info: <Info size={16} className="text-accent-violet" />,
   remove: null,
 };
 
-const bgColors = {
-  success: 'border-emerald-500/20',
-  error: 'border-red-500/20',
-  info: 'border-blue-500/20',
+const borderMap: Record<string, string> = {
+  success: 'border-l-accent-green',
+  error: 'border-l-accent-red',
+  info: 'border-l-accent-violet',
   remove: '',
 };
 
@@ -59,14 +59,14 @@ export default function ToastContainer() {
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, x: 100, scale: 0.95 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-            className={`flex items-center gap-2.5 px-4 py-3 rounded-xl glass-strong shadow-glass text-sm ${bgColors[t.type]}`}
+            transition={{ duration: 0.2 }}
+            className={`flex items-center gap-2.5 px-4 py-3 rounded-xl bg-elevated border-l-4 ${borderMap[t.type]} shadow-glow`}
           >
             {icons[t.type]}
-            <span className="text-white/90">{t.message}</span>
+            <span className="text-sm text-bright">{t.message}</span>
             <button
               onClick={() => setToasts((p) => p.filter((x) => x.id !== t.id))}
-              className="ml-2 text-white/30 hover:text-white/60 transition"
+              className="ml-2 text-muted hover:text-accent-violet transition-colors"
             >
               <X size={14} />
             </button>

@@ -61,7 +61,7 @@ export default function TableView({ lists, boardId, onUpdate }: { lists: List[];
   };
 
   const SortIcon = ({ col }: { col: SortKey }) => (
-    <ArrowUpDown size={12} className={`inline ml-1 ${sortKey === col ? 'text-accent-blue' : 'text-white/15'}`} />
+    <ArrowUpDown size={12} className={`inline ml-1 ${sortKey === col ? 'text-accent-violet' : 'text-text-muted'}`} />
   );
 
   const startEdit = (cardId: string, field: string, value: string) => {
@@ -129,20 +129,20 @@ export default function TableView({ lists, boardId, onUpdate }: { lists: List[];
     <div className="h-full flex flex-col p-4">
       <div className="flex items-center gap-3 mb-4 flex-wrap">
         <div className="relative flex-1 max-w-xs">
-          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-white/20" />
-          <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filter tasks..." className="w-full pl-8 pr-3 py-2 bg-white/[0.03] border border-white/[0.06] rounded-lg text-sm text-white placeholder-white/25 outline-none focus:border-accent-blue/30 transition-all" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
+          <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filter tasks..." className="input-field pl-8" />
         </div>
         <div className="flex items-center gap-2">
-          <Filter size={14} className="text-white/25" />
-          <select value={filterList} onChange={(e) => setFilterList(e.target.value)} className="bg-white/[0.03] border border-white/[0.06] rounded-lg text-sm text-white px-3 py-2 outline-none [color-scheme:dark]">
+          <Filter size={14} className="text-text-muted" />
+          <select value={filterList} onChange={(e) => setFilterList(e.target.value)} className="input-field w-auto [color-scheme:dark]">
             <option value="all">All Lists</option>
             {lists.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
           </select>
         </div>
         {selected.size > 0 && (
           <div className="flex items-center gap-2 ml-2">
-            <span className="text-xs text-accent-blue font-medium">{selected.size} selected</span>
-            <select value={bulkStatus} onChange={(e) => setBulkStatus(e.target.value)} className="bg-white/[0.03] border border-white/[0.06] rounded-lg text-xs text-white px-2 py-1.5 outline-none [color-scheme:dark]">
+            <span className="text-xs text-accent-violet font-medium">{selected.size} selected</span>
+            <select value={bulkStatus} onChange={(e) => setBulkStatus(e.target.value)} className="input-field w-auto text-xs py-1.5 [color-scheme:dark]">
               <option value="">Move to...</option>
               {lists.map((l) => <option key={l.id} value={l.id}>{l.title}</option>)}
             </select>
@@ -151,15 +151,15 @@ export default function TableView({ lists, boardId, onUpdate }: { lists: List[];
             )}
           </div>
         )}
-        <span className="text-xs text-white/25 ml-auto">{filtered.length} task{filtered.length !== 1 ? 's' : ''}</span>
+        <span className="text-xs text-text-muted ml-auto">{filtered.length} task{filtered.length !== 1 ? 's' : ''}</span>
       </div>
 
-      <div className="flex-1 overflow-auto rounded-xl border border-white/[0.06]">
+      <div className="flex-1 overflow-auto card">
         <table className="w-full text-sm">
           <thead className="sticky top-0 z-10">
-            <tr className="bg-surface-2 text-white/50 text-left">
+            <tr className="bg-secondary text-text-secondary text-left">
               <th className="px-3 py-3 w-10">
-                <input type="checkbox" checked={selected.size === filtered.length && filtered.length > 0} onChange={toggleSelectAll} className="w-4 h-4 rounded border-white/20 bg-white/[0.04]" />
+                <input type="checkbox" checked={selected.size === filtered.length && filtered.length > 0} onChange={toggleSelectAll} className="w-4 h-4 rounded" />
               </th>
               <th className="px-4 py-3 font-medium cursor-pointer select-none" onClick={() => toggleSort('title')}>Task <SortIcon col="title" /></th>
               <th className="px-4 py-3 font-medium cursor-pointer select-none" onClick={() => toggleSort('list')}>Status <SortIcon col="list" /></th>
@@ -170,35 +170,35 @@ export default function TableView({ lists, boardId, onUpdate }: { lists: List[];
           </thead>
           <tbody>
             {filtered.map((card, i) => (
-              <motion.tr key={card.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}
-                className={`border-t border-white/[0.04] hover:bg-white/[0.02] transition-colors ${selected.has(card.id) ? 'bg-accent-blue/[0.04]' : ''}`}
+              <motion.tr key={card.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02, duration: 0.2 }}
+                className={`border-t border-subtle hover:bg-elevated transition-colors duration-150 ${selected.has(card.id) ? 'bg-accent-violet/[0.06]' : ''}`}
               >
                 <td className="px-3 py-3">
-                  <input type="checkbox" checked={selected.has(card.id)} onChange={() => toggleSelect(card.id)} className="w-4 h-4 rounded border-white/20 bg-white/[0.04]" />
+                  <input type="checkbox" checked={selected.has(card.id)} onChange={() => toggleSelect(card.id)} className="w-4 h-4 rounded" />
                 </td>
                 <td className="px-4 py-3">
                   {editingCell?.cardId === card.id && editingCell.field === 'title' ? (
                     <div className="flex items-center gap-1">
-                      <input type="text" value={editValue} onChange={(e) => setEditValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') cancelEdit(); }} autoFocus className="flex-1 px-2 py-1 bg-white/[0.06] border border-accent-blue/30 rounded text-white text-sm outline-none" />
-                      <button onClick={saveEdit} className="text-emerald-400 hover:text-emerald-300"><Check size={14} /></button>
-                      <button onClick={cancelEdit} className="text-white/30 hover:text-white/60"><X size={14} /></button>
+                      <input type="text" value={editValue} onChange={(e) => setEditValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') saveEdit(); if (e.key === 'Escape') cancelEdit(); }} autoFocus className="flex-1 px-2 py-1 bg-elevated border border-accent-violet/30 rounded text-text-primary text-sm outline-none" />
+                      <button onClick={saveEdit} className="text-accent-green hover:text-green-300"><Check size={14} /></button>
+                      <button onClick={cancelEdit} className="text-text-muted hover:text-text-secondary"><X size={14} /></button>
                     </div>
                   ) : (
-                    <span className="text-white/90 font-medium cursor-pointer hover:text-white transition" onDoubleClick={() => startEdit(card.id, 'title', card.title)}>{card.title}</span>
+                    <span className="text-text-primary font-medium cursor-pointer hover:text-text-bright transition-colors duration-150" onDoubleClick={() => startEdit(card.id, 'title', card.title)}>{card.title}</span>
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-white/[0.06] text-white/60">{card.listTitle}</span>
+                  <span className="bg-elevated text-text-primary rounded-lg px-2 py-0.5 text-xs font-medium">{card.listTitle}</span>
                 </td>
                 <td className="px-4 py-3">
                   {editingCell?.cardId === card.id && editingCell.field === 'dueDate' ? (
                     <div className="flex items-center gap-1">
-                      <input type="date" value={editValue} onChange={(e) => setEditValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') cancelEdit(); }} autoFocus className="px-2 py-1 bg-white/[0.06] border border-accent-blue/30 rounded text-white text-sm outline-none [color-scheme:dark]" />
-                      <button onClick={saveEdit} className="text-emerald-400 hover:text-emerald-300"><Check size={14} /></button>
-                      <button onClick={cancelEdit} className="text-white/30 hover:text-white/60"><X size={14} /></button>
+                      <input type="date" value={editValue} onChange={(e) => setEditValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') cancelEdit(); }} autoFocus className="px-2 py-1 bg-elevated border border-accent-violet/30 rounded text-text-primary text-sm outline-none [color-scheme:dark]" />
+                      <button onClick={saveEdit} className="text-accent-green hover:text-green-300"><Check size={14} /></button>
+                      <button onClick={cancelEdit} className="text-text-muted hover:text-text-secondary"><X size={14} /></button>
                     </div>
                   ) : (
-                    <span className={`cursor-pointer hover:text-white transition ${card.due_date ? 'text-white/50' : 'text-white/20'}`} onDoubleClick={() => startEdit(card.id, 'dueDate', card.due_date ? card.due_date.split('T')[0] : '')}>
+                    <span className={`cursor-pointer hover:text-text-primary transition-colors duration-150 ${card.due_date ? 'text-text-secondary' : 'text-text-muted'}`} onDoubleClick={() => startEdit(card.id, 'dueDate', card.due_date ? card.due_date.split('T')[0] : '')}>
                       {card.due_date ? new Date(card.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'}
                     </span>
                   )}
@@ -206,26 +206,26 @@ export default function TableView({ lists, boardId, onUpdate }: { lists: List[];
                 <td className="px-4 py-3">
                   <div className="flex gap-1 flex-wrap">
                     {(card.labels || []).map((l) => (
-                      <span key={l.id} className="px-2 py-0.5 rounded-md text-[11px] text-white font-medium" style={{ backgroundColor: l.color + 'cc' }}>{l.name}</span>
+                      <span key={l.id} className="badge text-text-bright" style={{ backgroundColor: l.color + 'cc' }}>{l.name}</span>
                     ))}
                   </div>
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex -space-x-1.5">
                     {(card.members || []).slice(0, 3).map((m) => (
-                      <div key={m.id} className="w-6 h-6 rounded-full bg-gradient-to-br from-accent-blue to-accent-purple flex items-center justify-center text-[9px] font-bold text-white ring-2 ring-surface-0" title={m.name}>
+                      <div key={m.id} className="w-6 h-6 rounded-full bg-gradient-brand flex items-center justify-center text-[9px] font-bold text-text-bright ring-2 ring-primary" title={m.name}>
                         {(m.name || 'U').split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)}
                       </div>
                     ))}
                     {(card.members?.length || 0) > 3 && (
-                      <div className="w-6 h-6 rounded-full bg-surface-4 flex items-center justify-center text-[9px] text-white/60 ring-2 ring-surface-0">+{(card.members?.length || 0) - 3}</div>
+                      <div className="w-6 h-6 rounded-full bg-elevated flex items-center justify-center text-[9px] text-text-secondary ring-2 ring-primary">+{(card.members?.length || 0) - 3}</div>
                     )}
                   </div>
                 </td>
               </motion.tr>
             ))}
             {filtered.length === 0 && (
-              <tr><td colSpan={6} className="px-4 py-12 text-center text-white/20">No tasks found</td></tr>
+              <tr><td colSpan={6} className="px-4 py-12 text-center text-text-muted">No tasks found</td></tr>
             )}
           </tbody>
         </table>
